@@ -232,4 +232,14 @@ static inline void android_init_dynamic_vendor_data(struct task_struct *p)
 static inline void android_init_dynamic_vendor_data(struct task_struct *p) {}
 #endif /* CONFIG_GKI_DYNAMIC_TASK_STRUCT_SIZE */
 
+static inline bool task_is_booster(struct task_struct *tsk)
+{
+	char comm[TASK_COMM_LEN];
+
+	get_task_comm(comm, tsk);
+	return !strcmp(comm, "init") || 
+		   !strcmp(comm, "NodeLooperThrea") ||
+	       !strcmp(comm, "init.qcom.post_");
+}
+
 #endif /* _LINUX_SCHED_TASK_H */
