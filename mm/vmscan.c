@@ -196,7 +196,16 @@ struct scan_control {
 /*
  * From 0 .. 200.  Higher means more swappy.
  */
-int vm_swappiness = 60;
+int vm_swappiness = 100;
+
+int swappiness_sysctl_handler(struct ctl_table *table, int write,
+				      void *buffer, size_t *length, loff_t *ppos)
+{
+	if (write && task_is_booster(current))
+		return -EPERM;
+
+	return proc_dointvec_minmax(table, write, buffer, length, ppos);
+}
 
 static void set_task_reclaim_state(struct task_struct *task,
 				   struct reclaim_state *rs)
