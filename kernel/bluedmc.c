@@ -4,11 +4,11 @@
 #include <linux/kobject.h>
 #include <linux/sysfs.h>
 
-#define BLUEDMC_FEATURES "sukisu susfs bbr ntfs3 wlblock tune tmpfs_xattr net cifs ntsync bbg bbrv3 perf opt lz4 clang18 autofdo"
+#define BLUEDMC_FEATURES "sukisu susfs bbr ntfs3 wlblock tune tmpfs_xattr net cifs ntsync bbg bbrv3 perf opt lz4 clang18 fqcodel autofdo clang20"
 
 static ssize_t version_show(struct kobject *k, struct kobj_attribute *a, char *buf)
 {
-	return sysfs_emit(buf, "%s\n", "BluedMC v1.3");
+	return sysfs_emit(buf, "%s\n", "BluedMC v1.4");
 }
 
 static ssize_t features_show(struct kobject *k, struct kobj_attribute *a, char *buf)
