@@ -851,9 +851,9 @@ static void xiaomi_touch_set_mode_value(common_data_t *common_data)
 	}
 }
 
+#ifdef TOUCH_SENSORHUB_SUPPORT
 static void xiaomi_touch_set_mode_value_non_lock(common_data_t *common_data)
 {
-#ifdef TOUCH_SENSORHUB_SUPPORT
 	int mode = common_data->mode;
 	int len = common_data->data_len;
 
@@ -865,8 +865,8 @@ static void xiaomi_touch_set_mode_value_non_lock(common_data_t *common_data)
 			xiaomi_set_fod_value(common_data->touch_id);
 		}
 	}
-#endif
 }
+#endif
 
 /* NOTE:
  * This mutex is aimed to avoid hardware operation overlapping,
@@ -899,16 +899,15 @@ int xiaomi_touch_mode(private_data_t *client_private_data, u32 user_size, unsign
 			return -1;
 		}
 
-			/* filter the log print, only print log when HAVE FINGER/NO FINGER status change*/
-		if (common_data.cmd == SET_CUR_VALUE && common_data.mode != THP_BASE_STATUS) {
-			/* print the other log*/
-			LOG_INFO("cmd: %d, mode: %d, data_buf[0]: %d", common_data.cmd, common_data.mode, common_data.data_buf[0]);
-		}
+		/* amethyst: stock logs every command at info level */
+		LOG_INFO("cmd: %d, mode: %d", common_data.cmd, common_data.mode);
 
+#ifdef TOUCH_SENSORHUB_SUPPORT
 		if (common_data.cmd == SET_LONG_VALUE && common_data.mode == Touch_Thp_Gesture_Type) {
 			xiaomi_touch_set_mode_value_non_lock(&common_data);
 			return 0;
 		}
+#endif
 
 		mutex_lock(&ioctl_operation_mutex);
 		switch (common_data.cmd) {
@@ -977,7 +976,8 @@ int xiaomi_touch_mode(private_data_t *client_private_data, u32 user_size, unsign
 			return -EINVAL;
 		}
 
-		if ((common_data.mode > Touch_Power_Status && common_data.mode < TOUCH_MOTION_BASE) || common_data.mode == THP_HAL_INIT_READY) {
+		/* amethyst: as stock, modes 20..199 only */
+		if (common_data.mode > Touch_Power_Status && common_data.mode < TOUCH_MOTION_BASE) {
 			add_common_data_to_buf(common_data.touch_id, common_data.cmd, common_data.mode, common_data.data_len, common_data.data_buf);
 		}
 	}

@@ -34,7 +34,7 @@
 #endif
 
 
-#define XIAOMI_TOUCH_VERSION    "2024.08.30-01"
+#define XIAOMI_TOUCH_VERSION    "2024.09.02-01"
 
 #define BTN_INFO 0x152
 
