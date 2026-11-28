@@ -7,7 +7,6 @@
 #include "xiaomi_touch.h"
 
 #define DEVICE_NAME_LEN_MAX  64
-#define XIAOMI_TOUCH_VENDOR_ID 0x06C2
 
 typedef enum {
 	ACTION_DOWN = 0,
@@ -124,29 +123,25 @@ struct input_dev *register_xiaomi_input_dev(s8 touch_id, int max_x, int max_y, i
 		return NULL;
 	}
 
+	/*
+	 * amethyst: the name, phys and capabilities are stock xiaomi_touch's
+	 * (2024.09.02-01): no id, no BTN_TOUCH/BTN_TOOL_FINGER keybits, and
+	 * KEY_WAKEUP/KEY_GOTO through input_set_capability().
+	 */
 	snprintf(name[touch_id], DEVICE_NAME_LEN_MAX, "Xiaomi_Touch_Input_%d", touch_id);
-	snprintf(phys[touch_id], DEVICE_NAME_LEN_MAX, "Xiaomi_Touch_Device_%d", touch_id);
-	LOG_INFO("xiaomi allocat !!!,the device is %s, %s, %d, %d",name[touch_id], phys[touch_id], XIAOMI_TOUCH_VENDOR_ID, code);
+	snprintf(phys[touch_id], DEVICE_NAME_LEN_MAX, "Xiaomi_Touch_device_%d", touch_id);
+	LOG_INFO("xiaomi allocat !!!,the device is %s, %s, product %d", name[touch_id], phys[touch_id], code);
 	input_dev->name = name[touch_id];
 	input_dev->phys = phys[touch_id];
-	input_dev->id.vendor = XIAOMI_TOUCH_VENDOR_ID;
-	input_dev->id.product = code;
-
-	__set_bit(EV_SYN, input_dev->evbit);
-	__set_bit(EV_KEY, input_dev->evbit);
-	__set_bit(EV_ABS, input_dev->evbit);
-
-	__set_bit(BTN_TOUCH, input_dev->keybit);
-	__set_bit(BTN_TOOL_FINGER, input_dev->keybit);
-	__set_bit(KEY_WAKEUP, input_dev->keybit);
-	__set_bit(KEY_GOTO, input_dev->keybit);
 
 	__set_bit(INPUT_PROP_DIRECT, input_dev->propbit);
-	input_mt_init_slots(input_dev, MAX_TOUCH_ID, INPUT_MT_DIRECT);
 	input_set_abs_params(input_dev, ABS_MT_POSITION_X, 0, max_x, 0, 0);
 	input_set_abs_params(input_dev, ABS_MT_POSITION_Y, 0, max_y, 0, 0);
+	input_mt_init_slots(input_dev, MAX_TOUCH_ID, INPUT_MT_DIRECT);
 	input_set_abs_params(input_dev, ABS_MT_TOUCH_MAJOR, 0, 255, 0, 0);
 	input_set_abs_params(input_dev, ABS_MT_TOUCH_MINOR, 0, 255, 0, 0);
+	input_set_capability(input_dev, EV_KEY, KEY_WAKEUP);
+	input_set_capability(input_dev, EV_KEY, KEY_GOTO);
 	ret = input_register_device(input_dev);
 	   if (ret) {
 		LOG_INFO("Failed to register input device");
