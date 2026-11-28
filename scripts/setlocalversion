@@ -93,7 +93,7 @@ scm_version()
 		# Check for uncommitted changes.
 		# This script must avoid any write attempt to the source tree,
 		# which might be read-only.
-		# You cannot use 'git describe -' because it tries to
+		# You cannot use 'git describe --dirty' because it tries to
 		# create .git/index.lock .
 		# First, with git-status, but --no-optional-locks is only
 		# supported in git >= 2.14, so fall back to git-diff-index if
@@ -104,7 +104,7 @@ scm_version()
 			git --no-optional-locks status -uno --porcelain 2>/dev/null ||
 			git diff-index --name-only HEAD
 		} | read dummy; then
-			printf '%s' 
+			printf '%s' -dirty
 		fi
 	fi
 }
@@ -170,4 +170,4 @@ if test -n "${BUILD_NUMBER}"; then
 	res="$res-ab${BUILD_NUMBER}"
 fi
 
-echo "$res-BluedMC-v1.3"
+echo "$res"

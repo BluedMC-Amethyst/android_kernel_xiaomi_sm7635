@@ -18,15 +18,9 @@
 #include <linux/irq.h>
 #include <linux/irqdesc.h>
 #include <linux/wakeup_reason.h>
-#include <linux/moduleparam.h>
 #include <trace/events/power.h>
 
 #include "power.h"
-
-#ifndef CONFIG_SUSPEND
-suspend_state_t pm_suspend_target_state;
-#define pm_suspend_target_state	(PM_SUSPEND_ON)
-#endif
 
 #define list_for_each_entry_rcu_locked(pos, head, member) \
 	list_for_each_entry_rcu(pos, head, member, \
@@ -289,9 +283,7 @@ EXPORT_SYMBOL_GPL(wakeup_sources_read_unlock);
  */
 struct wakeup_source *wakeup_sources_walk_start(void)
 {
-	struct list_head *ws_head = &wakeup_sources;
-
-	return list_entry_rcu(ws_head->next, struct wakeup_source, entry);
+	return list_first_or_null_rcu(&wakeup_sources, struct wakeup_source, entry);
 }
 EXPORT_SYMBOL_GPL(wakeup_sources_walk_start);
 
@@ -584,28 +576,6 @@ static void wakeup_source_activate(struct wakeup_source *ws)
 	trace_wakeup_source_activate(ws->name, cec);
 }
 
-/* TechAmethyst wakelock blocker: ';'-separated wakeup source names, empty = disabled */
-static char ta_ws_block[512];
-module_param_string(ta_ws_block, ta_ws_block, sizeof(ta_ws_block), 0644);
-
-static bool ta_ws_blocked(const char *name)
-{
-	const char *p = ta_ws_block;
-	size_t n;
-
-	if (!name || !*p)
-		return false;
-	n = strlen(name);
-	while (*p) {
-		const char *e = strchrnul(p, ';');
-
-		if ((size_t)(e - p) == n && !strncmp(p, name, n))
-			return true;
-		p = *e ? e + 1 : e;
-	}
-	return false;
-}
-
 /**
  * wakeup_source_report_event - Report wakeup event using the given source.
  * @ws: Wakeup source to report the event for.
@@ -613,9 +583,6 @@ static bool ta_ws_blocked(const char *name)
  */
 static void wakeup_source_report_event(struct wakeup_source *ws, bool hard)
 {
-	if (unlikely(ta_ws_blocked(ws->name)))
-		return;
-
 	ws->event_count++;
 	/* This is racy, but the counter is approximate anyway. */
 	if (events_check_enabled)
@@ -969,8 +936,8 @@ EXPORT_SYMBOL_GPL(pm_wakeup_pending);
 
 void pm_system_wakeup(void)
 {
-	if (atomic_inc_return_relaxed(&pm_abort_suspend) == 1)
-		s2idle_wake();
+	atomic_inc(&pm_abort_suspend);
+	s2idle_wake();
 }
 EXPORT_SYMBOL_GPL(pm_system_wakeup);
 
@@ -978,6 +945,7 @@ void pm_system_cancel_wakeup(void)
 {
 	atomic_dec_if_positive(&pm_abort_suspend);
 }
+EXPORT_SYMBOL_GPL(pm_system_cancel_wakeup);
 
 void pm_wakeup_clear(unsigned int irq_number)
 {
