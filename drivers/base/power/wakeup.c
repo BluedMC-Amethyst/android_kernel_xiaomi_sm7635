@@ -18,6 +18,7 @@
 #include <linux/irq.h>
 #include <linux/irqdesc.h>
 #include <linux/wakeup_reason.h>
+#include <linux/moduleparam.h>
 #include <trace/events/power.h>
 
 #include "power.h"
@@ -576,6 +577,28 @@ static void wakeup_source_activate(struct wakeup_source *ws)
 	trace_wakeup_source_activate(ws->name, cec);
 }
 
+/* TechAmethyst wakelock blocker: ';'-separated wakeup source names, empty = disabled */
+static char ta_ws_block[512];
+module_param_string(ta_ws_block, ta_ws_block, sizeof(ta_ws_block), 0644);
+
+static bool ta_ws_blocked(const char *name)
+{
+	const char *p = ta_ws_block;
+	size_t n;
+
+	if (!name || !*p)
+		return false;
+	n = strlen(name);
+	while (*p) {
+		const char *e = strchrnul(p, ';');
+
+		if ((size_t)(e - p) == n && !strncmp(p, name, n))
+			return true;
+		p = *e ? e + 1 : e;
+	}
+	return false;
+}
+
 /**
  * wakeup_source_report_event - Report wakeup event using the given source.
  * @ws: Wakeup source to report the event for.
@@ -583,6 +606,9 @@ static void wakeup_source_activate(struct wakeup_source *ws)
  */
 static void wakeup_source_report_event(struct wakeup_source *ws, bool hard)
 {
+	if (unlikely(ta_ws_blocked(ws->name)))
+		return;
+
 	ws->event_count++;
 	/* This is racy, but the counter is approximate anyway. */
 	if (events_check_enabled)

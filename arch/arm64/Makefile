@@ -232,3 +232,6 @@ define archhelp
   echo  '                  (distribution) /sbin/installkernel or'
   echo  '                  install to $$(INSTALL_PATH) and run lilo'
 endef
+
+# TechAmethyst: tune instruction scheduling for SM7635 (Cortex-A720 + A520); ISA unchanged
+KBUILD_CFLAGS += $(call cc-option,-mtune=cortex-a720)
