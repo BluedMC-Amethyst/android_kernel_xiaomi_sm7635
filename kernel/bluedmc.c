@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: GPL-2.0
-/* TechAmethyst status node: /sys/kernel/techamethyst/{version,features} */
+/* BluedMC status node: /sys/kernel/bluedmc/{version,features} (based on TechAmethyst) */
 #include <linux/init.h>
 #include <linux/kobject.h>
 #include <linux/sysfs.h>
 
+#define BLUEDMC_FEATURES "ksu susfs bbr ntfs3 wlblock tune"
+
 static ssize_t version_show(struct kobject *k, struct kobj_attribute *a, char *buf)
 {
-	return sysfs_emit(buf, "%s\n", "TechAmethyst v1.2");
+	return sysfs_emit(buf, "%s\n", "BluedMC v1.4");
 }
 
 static ssize_t features_show(struct kobject *k, struct kobj_attribute *a, char *buf)
 {
-	return sysfs_emit(buf, "%s\n", "ksu=1 susfs=1 bbr=1 ntfs3=1 wlblock=1 tune=1");
+	return sysfs_emit(buf, "%s\n", BLUEDMC_FEATURES);
 }
 
 static struct kobj_attribute ta_version_attr = __ATTR_RO(version);
@@ -27,12 +29,12 @@ static const struct attribute_group ta_group = {
 	.attrs = ta_attrs,
 };
 
-static int __init techamethyst_init(void)
+static int __init bluedmc_init(void)
 {
-	struct kobject *kobj = kobject_create_and_add("techamethyst", kernel_kobj);
+	struct kobject *kobj = kobject_create_and_add("bluedmc", kernel_kobj);
 
 	if (!kobj)
 		return -ENOMEM;
 	return sysfs_create_group(kobj, &ta_group);
 }
-late_initcall(techamethyst_init);
+late_initcall(bluedmc_init);
