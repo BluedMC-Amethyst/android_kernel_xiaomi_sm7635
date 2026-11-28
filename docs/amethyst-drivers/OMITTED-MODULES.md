@@ -20,7 +20,7 @@ Xiaomi's own trees, only `mm/launch_boost` (lb) has source in this kernel.
 | Module | Class | Donor | Recommendation |
 | --- | --- | --- | --- |
 | mi_thermal_interface | Xiaomi feature driver | MiCode ziyi-s-oss (+malachite-u-oss) | **reconstructed** (`sm7635-modules/xiaomi/mi_thermal_interface`) |
-| miev | debug/logging | MiCode MTK dash-w-oss (exact) | **reconstructed** (`sm7635-modules/xiaomi/miev`) |
+| miev | debug/logging | MiCode MTK dash-w-oss (exact) | **reconstructed** (`drivers/misc/xiaomi/miev`, `CONFIG_MIEV=m`) |
 | swinfo | debug/logging | MiCode onyx-v-oss (exact) | **reconstructed** (`sm7635-modules/xiaomi/swinfo`) |
 | mi_memory | factory diagnostic | MiCode MTK malachite-u-oss (MTK UFS/DRAM variant) | reconstruct later |
 | lb | Xiaomi feature driver | in-tree `mm/launch_boost` (older subset) | omit; it can be enabled later (it builds) |
@@ -76,10 +76,14 @@ source builds of those users get by in three ways:
 - **miev users** (audpkt_ion, aw8697/si/qcom-hv haptics, aw882xx, tfa986x,
   cs35l4x, fs19xx, sia91xx, bt_fm_slim, machine/mbhc, msm_drm, msm_kgsl,
   msm_video, qti_battery_charger, ufs_qcom, wcd_usbss_i2c, xiaomi_touch):
-  `include/miev/mievent.h` in this tree, as shipped by Xiaomi, is a stub.
-  `cdev_tevent_alloc()` is a `static inline` that returns NULL, and the
-  other functions return 0. Every call site compiles, and every event is
-  silently dropped. **Lost:** the MiSight kernel event reports (touch, audio,
+  `include/miev/mievent.h` in this tree, as shipped by Xiaomi, was a stub.
+  `cdev_tevent_alloc()` was a `static inline` that returned NULL, and the
+  other functions returned 0. Every call site compiled, and every event was
+  silently dropped. Since 2026-11-28 miev is built in-tree and the header
+  is the release one with `IS_REACHABLE(CONFIG_MIEV)`. The in-tree modules
+  (xiaomi_touch, goodix_core, qti_battery_charger, wcd_usbss_i2c) now
+  report through miev.ko. External modules include no miev header, except
+  fs19xx, which deliberately stays without miev. **Lost:** the MiSight kernel event reports (touch, audio,
   display, GPU, video, UFS, charger, haptics and BT faults). LineageOS has
   no reader for `/dev/miev` (the MiSight daemon is MIUI system software), so
   nothing on LOS consumes them. See miev below.

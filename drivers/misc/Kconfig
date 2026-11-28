@@ -534,4 +534,5 @@ source "drivers/misc/mchp_pci1xxxx/Kconfig"
 source "drivers/misc/wifi_gpio/Kconfig"
 source "drivers/misc/hwid/Kconfig"
 source "drivers/misc/mi_sw_sync/Kconfig"
+source "drivers/misc/xiaomi/miev/Kconfig"
 endmenu
