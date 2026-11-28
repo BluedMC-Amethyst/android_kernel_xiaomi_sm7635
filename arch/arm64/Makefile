@@ -234,3 +234,12 @@ define archhelp
   echo  '                  (distribution) /sbin/installkernel or'
   echo  '                  install to $$(INSTALL_PATH) and run lilo'
 endef
+
+# BluedMC AutoFDO: sample profile recorded on amethyst (8 recordings from
+# 2 phones, ~81M samples; see docs/AUTOFDO.md in the BluedMC HyperOS repo).
+# The same flags as upstream scripts/Makefile.autofdo (Linux 6.13), minus
+# -fsplit-machine-functions, which 6.1's linker script cannot place.
+ifneq ($(wildcard $(srctree)/bluedmc.afdo),)
+KBUILD_CFLAGS += -fdebug-info-for-profiling -fprofile-sample-use=$(srctree)/bluedmc.afdo -ffunction-sections
+KBUILD_LDFLAGS += --lto-sample-profile=$(srctree)/bluedmc.afdo
+endif
