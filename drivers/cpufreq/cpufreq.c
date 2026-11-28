@@ -795,18 +795,19 @@ static ssize_t store_scaling_governor(struct cpufreq_policy *policy,
 	if (ret != 1)
 		return -EINVAL;
 
-	/* Workaround: Fuck ROM maintainers for not fixing this. */
-    if (sysfs_streq(str_governor, "powersave") && 
-        ktime_get_boottime_seconds() < 60) {
-
-        walt_available = cpufreq_parse_governor("walt");
-        if (walt_available) {
-            module_put(walt_available->owner);
-            strscpy(str_governor, "walt", sizeof(str_governor));
-        } else {
-            strscpy(str_governor, "schedutil", sizeof(str_governor));
-        }
-    }
+	/*
+	 * amethyst/HyperOS: when booting at <=5% charge, an init shell script forces "powersave" on all
+	 * clusters and never restores it. During the first minute of boot, use walt (or schedutil).
+	 */
+	if (sysfs_streq(str_governor, "powersave") && ktime_get_boottime_seconds() < 60) {
+		walt_available = cpufreq_parse_governor("walt");
+		if (walt_available) {
+			module_put(walt_available->owner);
+			strscpy(str_governor, "walt", sizeof(str_governor));
+		} else {
+			strscpy(str_governor, "schedutil", sizeof(str_governor));
+		}
+	}
 
 	if (cpufreq_driver->setpolicy) {
 		unsigned int new_pol;
