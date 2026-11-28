@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config MIEV
+	tristate "Xiaomi MiSight exception event transport (/dev/miev)"
+	help
+	  Xiaomi's MiSight event channel. Drivers report fault events with
+	  cdev_tevent_*(); userspace reads them from /dev/miev. Stock amethyst
+	  loads it as miev.ko from vendor_boot, and xiaomi_touch depends on it.

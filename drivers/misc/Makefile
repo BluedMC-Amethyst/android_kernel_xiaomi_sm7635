@@ -80,3 +80,4 @@ obj-$(CONFIG_MI_HARDWARE_ID)	+= hwid/
 # MIUI ADD: Performance_DisplayFluencyEnhance
 obj-$(CONFIG_MI_SW_SYNC)	+= mi_sw_sync/
 # END Performance_DisplayFluencyEnhance
+obj-$(CONFIG_MIEV)		+= xiaomi/miev/

@@ -939,9 +939,6 @@ static int goodix_update_finish(struct fw_update_ctrl *fwu_ctrl)
 	/* step 3: read ic info */
 	ret = cd->hw_ops->get_ic_info(cd, &cd->ic_info);
 	if (ret) {
-#if IS_ENABLED(CONFIG_MIEV)
-		xiaomi_touch_mievent_report_str(TOUCH_EVENT_TRANSFER_ERR, 0, "TpTransferErr", "goodix");
-#endif
 		ts_err("invalid ic info, abort");
 		return -EFAULT;
 	}

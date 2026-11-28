@@ -16,7 +16,6 @@ qcom/opensource/mmrm-driver
 qcom/opensource/securemsm-kernel
 qcom/opensource/synx-kernel
 qcom/opensource/wlan/platform
-xiaomi/miev
 xiaomi/swinfo
 
 # Users
