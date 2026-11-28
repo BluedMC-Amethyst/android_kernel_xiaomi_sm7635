@@ -843,16 +843,43 @@ static ssize_t goodix_ts_debug_log_store(struct device *dev,
 	if (!buf || count <= 0)
 		return -EINVAL;
 
+	/*
+	 * amethyst: as stock goodix_core, "u"/"v" request a config update, and "60Hz"/"90Hz"/"120Hz"/"240Hz" set the active scan rate
+	 * (index 3/2/1/0 of goodix_htc_set_active_scan_rate()). Anything else
+	 * sets the log level (stock: a debug flag).
+	 */
+	static const struct {
+		const char *name;
+		size_t len;
+		int index;
+	} rates[] = {
+		{ "60Hz", 4, 3 }, { "90Hz", 4, 2 }, { "120Hz", 5, 1 }, { "240Hz", 5, 0 },
+	};
+	int i;
+
 	if (buf[0] == 'u' && goodix_core_data) {
 		goodix_core_data->need_update_cfg = 1;
 		goodix_core_data->cfg_cloud_state = false;
 		ts_info("test for update cfg, mode = 0");
+		goto set_level;
 	} else if (buf[0] == 'v' && goodix_core_data) {
 		goodix_core_data->need_update_cfg = 1;
 		goodix_core_data->cfg_cloud_state = true;
 		ts_info("test for update cfg, mode = 1");
+		goto set_level;
 	}
 
+	for (i = 0; i < ARRAY_SIZE(rates); i++) {
+		if (strncmp(buf, rates[i].name, rates[i].len))
+			continue;
+		if (goodix_htc_set_active_scan_rate(rates[i].index))
+			ts_info("set %s failed", rates[i].name);
+		else
+			ts_info("set %s successfully", rates[i].name);
+		return count;
+	}
+
+set_level:
 	debug_log_level = buf[0] - '0';
 	return count;
 }

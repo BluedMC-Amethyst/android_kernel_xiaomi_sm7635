@@ -2231,9 +2231,9 @@ int goodix_htc_enable_empty_int(bool en)
 	touch_cmd.len = 5;
 	ret = hw_ops->send_cmd(goodix_core_data, &touch_cmd);
 	if (ret)
-		ts_err("failed send empty int cmd %d, ret %d", en, ret);
+		ts_err("failed send empty int cmd(%02x) data %d, ret %d", touch_cmd.cmd, en, ret);
 	else
-		ts_info("success send empty int cmd %d", en);
+		ts_info("success send empty int cmd(%02x) data %d, ret %d", touch_cmd.cmd, en, ret);
 
 	return ret;
 }

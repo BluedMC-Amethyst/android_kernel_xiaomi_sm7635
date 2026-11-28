@@ -176,16 +176,55 @@ the HAL's `xiaomi_touch_ioctl`, `find_touch_device` and
      unloadable (modversions CRC mismatch on `register_touch_panel` and
      `add_common_data_to_buf`), which is the intended, safe outcome.
 
+## Stock reconciliation (2026-11-28)
+
+Compared against the stock `xiaomi_touch.ko`/`goodix_core.ko`
+disassembly (with relocations) and changed to match:
+
+- **MiEvent:** `miev` is built in-tree (`drivers/misc/xiaomi/miev`,
+  `CONFIG_MIEV=m`, miev.ko in vendor_boot as in stock).
+  `include/miev/mievent.h` uses `IS_REACHABLE(CONFIG_MIEV)`, so the
+  `CONFIG_MIEV` blocks in xiaomi_touch and goodix_core (the
+  `xiaomi_touch_mievent_report_*` exports, `touch_dfs_test`, and the probe,
+  later_init and self-test reports) are now compiled. They match stock:
+  codes 912001001..912002002 and the same call sites. The extra
+  TransferErr report in `goodix_update_finish`, which stock does not have,
+  is removed.
+- **`touch_thp_ic_cmd` (store):** as stock. Decimal numbers are separated
+  by ',' or ' '. Only cmd 8/9 is accepted, with 4..256 numbers. The command
+  is queued for the THP HAL with `add_common_data_to_buf()`: mode 3045 for
+  transport, or len 2 / mode 3050. The HAL sends it back through the
+  SET/GET_THP_IC_CUR_VALUE ioctl to `htc_ic_set/getModeValue`. The Warsaw
+  source called the Goodix hooks directly from sysfs.
+- **`touch_thp_ic_cmd_data` (show):** the payload is read from
+  `data_buf[0]`, as in stock (Warsaw: `data_buf[1]`).
+- **ioctl (`xiaomi_touch_mode`):** modes 20..199 are forwarded to the HAL,
+  as in stock; Warsaw also forwarded 1004. SET_LONG_VALUE for mode 32
+  (`Touch_Thp_Gesture_Type`) now stores the value and forwards it. Warsaw
+  returned early through a sensorhub-only helper, which is a no-op on
+  amethyst. Every command is logged as "cmd: %d, mode: %d".
+- **`register_xiaomi_input_dev`:** phys "Xiaomi_Touch_device_%d" and the
+  stock capability set. No caller registers it on amethyst, in stock or
+  here.
+- **Version:** "2024.09.02-01".
+- **goodix `debug_log`:** "60Hz"/"90Hz"/"120Hz"/"240Hz" set the active scan
+  rate (index 3/2/1/0), as in stock.
+- **goodix `htc_enable_empty_int`:** log text as in stock.
+
+Checked and already matching (the call-graph differences came from
+inlining): the ESD, doze, remove and resume power cycling, lockdown in
+stage2, charge state on resume, the `htc_*` command bytes and lengths, the
+`htc_ic_set/getModeValue` buffer layout and limits (address in
+`data_buf[0]`, payload from `data_buf[1]`), the TIC dump addresses, and
+`report_touch_event`.
+
 ## Not reconstructed / unknown
 
-- **MiEvent:** stock `xiaomi_touch_mievent_report_int/str` (cdev_tevent_*
-  from miev), goodix `goodix_touch_dfs_test` and the `touch_mievent_code`
-  values (912001001..912002002). An in-tree module cannot link against
-  external `miev.ko`. Restoring this needs xiaomi_touch and goodix_core
-  moved to external modules built after `xiaomi/miev`. It is telemetry only.
-- **`goodix_send_camera_report_rate`, `goodix_reset_charge_state`,
-  `goodix_sleep_to_gesture`, `goodix_short_open_test`:** stock-only helpers,
-  not compared in detail. The last one is factory test code.
+- **`goodix_sleep_to_gesture`, `goodix_short_open_test`:** stock-only
+  helpers, not compared in detail. The last one is factory test code.
+  `goodix_send_camera_report_rate` exists in stock but has no caller there
+  either (commented out here). `goodix_reset_charge_state` is in both and
+  is called on resume in both.
 - **Not compared instruction by instruction:**
   - suspend/resume (`goodix_resume_suspend`). The call graphs match, except
     that stock calls `goodix_ts_power_off/on` where the in-tree build calls
