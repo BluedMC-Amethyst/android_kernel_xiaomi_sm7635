@@ -8,7 +8,7 @@
 #include <linux/sysfs.h>
 
 #define BLUEDMC_VERSION "BluedMC LOS24 v1.0"
-#define BLUEDMC_FEATURES "wlblock tmpfs_xattr ntfs3 cifs net ntsync bbg bbrv3 perf lz4"
+#define BLUEDMC_FEATURES "wlblock tmpfs_xattr ntfs3 cifs net ntsync bbg bbrv3 perf lz4 fqcodel"
 
 static ssize_t version_show(struct kobject *k, struct kobj_attribute *a, char *buf)
 {
