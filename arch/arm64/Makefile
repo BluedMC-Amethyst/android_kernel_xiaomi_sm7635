@@ -36,6 +36,8 @@ ifeq ($(CONFIG_BROKEN_GAS_INST),y)
 $(warning Detected assembler with broken .inst; disassembly will be unreliable)
 endif
 
+# BluedMC: SM7635 is 4x Cortex-A720 + 4x Cortex-A520. Scheduling only, ISA unchanged.
+KBUILD_CFLAGS	+= $(call cc-option,-mtune=cortex-a720,-mtune=cortex-a710)
 KBUILD_CFLAGS	+= -mgeneral-regs-only	\
 		   $(compat_vdso) $(cc_has_k_constraint)
 KBUILD_CFLAGS	+= $(call cc-disable-warning, psabi)
