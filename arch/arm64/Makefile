@@ -236,7 +236,6 @@ endef
 # BluedMC: SM7635 (Cortex-A720 + A520). clang 17 has no cortex-a720 model -> tune for cortex-a710.
 # Scheduling only; ISA unchanged.
 KBUILD_CFLAGS += $(call cc-option,-mtune=cortex-a720,-mtune=cortex-a710)
-KBUILD_CFLAGS += -O3
 
 # BluedMC AutoFDO (sample profile from amethyst, see docs/AUTOFDO.md in the BluedMC repo)
 ifneq ($(wildcard $(srctree)/bluedmc.afdo),)
