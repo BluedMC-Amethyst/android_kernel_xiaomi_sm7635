@@ -8,7 +8,7 @@
 
 static ssize_t version_show(struct kobject *k, struct kobj_attribute *a, char *buf)
 {
-	return sysfs_emit(buf, "%s\n", "BluedMC v1.5");
+	return sysfs_emit(buf, "%s\n", "BluedMC v1.6");
 }
 
 static ssize_t features_show(struct kobject *k, struct kobj_attribute *a, char *buf)
