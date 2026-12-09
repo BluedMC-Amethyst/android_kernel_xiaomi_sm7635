@@ -14,7 +14,6 @@ qcom/opensource/mm-drivers/msm_ext_display
 qcom/opensource/mm-drivers/sync_fence
 qcom/opensource/mmrm-driver
 qcom/opensource/securemsm-kernel
-qcom/opensource/synx-kernel
 qcom/opensource/wlan/platform
 xiaomi/swinfo
 
@@ -30,7 +29,6 @@ qcom/opensource/datarmnet-ext/perf_tether
 qcom/opensource/datarmnet-ext/sch
 qcom/opensource/datarmnet-ext/wlan
 qcom/opensource/display-drivers/msm
-qcom/opensource/eva-kernel
 qcom/opensource/graphics-kernel
 qcom/opensource/mm-sys-kernel/ubwcp
 qcom/opensource/spu-kernel
