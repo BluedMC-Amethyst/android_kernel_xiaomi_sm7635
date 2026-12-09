@@ -20,7 +20,7 @@
 #include "mpam_arch.h"
 
 MODULE_LICENSE("GPL");
-MODULE_SOFTDEP("mpam_policy pre: mpam_arch");
+MODULE_SOFTDEP("pre: mpam_arch");
 
 
 static void mpam_hook_fork(void __always_unused *data,
