@@ -82,6 +82,9 @@ if ! echo '#include <gelf.h>' | cc -E -x c - >/dev/null 2>&1; then
 fi
 export PATH=$CL/bin:$PATH
 
+# Same anonymous build identity as Kleaf, so published Images don't carry the
+# builder's user and host name (uname -v / /proc/version).
+export KBUILD_BUILD_USER=${KBUILD_BUILD_USER:-build-user} KBUILD_BUILD_HOST=${KBUILD_BUILD_HOST:-build-host}
 kmake(){ make -C "$SRC" O="$O" "${MAKEFLAGS_ARR[@]}" "$@"; }
 
 # --------------------------------------------------------------------------- config
