@@ -27,6 +27,8 @@
 #      BLUEDMC_AFDO=<file>  build with this profile instead of <tree>/bluedmc.afdo
 #      AFDO_STORE=none  do not store builds for AutoFDO
 #      LOCALVERSION=<s> version suffix (default -BluedMC, -BluedMC-SukiSU, ...)
+#      BMC_VER=<vX.Y>   release build: uname -r 6.1.x-BluedMC-vX.Y[-SukiSU] (no git
+#                       hash), zips named BluedMC-vX.Y[-SukiSU]-amethyst-<date>.zip
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -209,6 +211,7 @@ pack(){   # pack <target> <root label>
   sed "s|@REL@|$rel|g; s|@ROOT@|$root|g; s|@TARGET@|$t|g" "$HERE/anykernel.sh" > "$Z/anykernel.sh"
   cp "$O/arch/arm64/boot/Image" "$Z/Image"
   local zip=$OUT/dist/BluedMC-$rel-$t-$(date -u +%Y%m%d).zip
+  [ -n "${BMC_VER:-}" ] && [ "$t" != rom ] && zip=$OUT/dist/BluedMC-${rel#*-BluedMC-}-amethyst-$(date -u +%Y%m%d).zip
   mkdir -p "$OUT/dist"; rm -f "$zip"
   (cd "$Z" && zip -qr9 "$zip" . -x '.git*')
   cp "$O/.config" "$OUT/dist/$(basename "$zip" .zip).config"
@@ -228,6 +231,12 @@ build_gki(){   # build_gki <target> <ksun|sukisu|none> <suffix>
   say "$t: configure"
   [ "$root" != none ] && stage_root "$root"
   gki_config "$root"
+  local lv=${LOCALVERSION:-$3}
+  if [ -n "${BMC_VER:-}" ]; then   # release: fixed version string, no -g<sha>
+    lv=-BluedMC-$BMC_VER${3#-BluedMC}
+    "$SRC/scripts/config" --file "$O/.config" --disable LOCALVERSION_AUTO
+    kmake olddefconfig >/dev/null
+  fi
   afdo_note
   say "$t: build ($(basename "$CL"))"
   # Stock system_dlkm modules are signed with Google's GKI build key, which this
@@ -235,7 +244,7 @@ build_gki(){   # build_gki <target> <ksun|sukisu|none> <suffix>
   # exports list, an unsigned bluetooth.ko/cfg80211.ko/... may not export its own
   # symbols and fails to load. An empty list (as in every custom GKI kernel for
   # this phone) is passed for the GKI Image only; the tree and the ROM build keep it.
-  kmake LOCALVERSION="${LOCALVERSION:-$3}" ABI_PROTECTED_EXPORTS_FILE= Image
+  kmake LOCALVERSION="$lv" ABI_PROTECTED_EXPORTS_FILE= Image
   say "$t: KMI gate (stock HyperOS 3 modules)"
   "$HERE/kmi_gate.sh" "$O/vmlinux.symvers" "$O/gate" "@$HERE/gate/stock-hyperos3" \
     || die "KMI gate FAILED: stock vendor modules would not load. Not packing. See $O/gate/mismatch.txt"
