@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Sourced by drivers/Kconfig when drivers/kernelsu is absent (every build except
+# the rooted GKI AnyKernel3 builds of scripts/bluedmc/build.sh). No options.

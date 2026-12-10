@@ -247,4 +247,9 @@ source "drivers/xiaomi/Kconfig"
 
 source "drivers/hyperenhance/Kconfig"
 
+# KernelSU-Next or SukiSU Nova, only present in GKI AnyKernel3 builds
+# (scripts/bluedmc/build.sh puts it there for the build and removes it after).
+# Without it this sources a file with no options.
+source "$(shell,test -f $(srctree)/drivers/kernelsu/Kconfig && echo drivers/kernelsu/Kconfig || echo scripts/bluedmc/Kconfig.noroot)"
+
 endmenu

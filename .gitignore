@@ -178,3 +178,6 @@ sphinx_*/
 # Android ABI build files
 abi_gki_protected_exports
 all_kmi_symbols
+
+# KernelSU / SukiSU sources, fetched by scripts/bluedmc/build.sh for GKI builds
+/drivers/kernelsu/
