@@ -235,11 +235,17 @@ define archhelp
   echo  '                  install to $$(INSTALL_PATH) and run lilo'
 endef
 
-# BluedMC AutoFDO: sample profile recorded on amethyst (8 recordings from
-# 2 phones, ~81M samples; see docs/AUTOFDO.md in the BluedMC HyperOS repo).
+# BluedMC AutoFDO: sample profile recorded on amethyst (18 recordings on
+# BluedMC GKI v1.2-v1.6), merged by scripts/bluedmc/afdo.sh; see
+# scripts/bluedmc/README.md.
 # The same flags as upstream scripts/Makefile.autofdo (Linux 6.13), minus
 # -fsplit-machine-functions, which 6.1's linker script cannot place.
-ifneq ($(wildcard $(srctree)/bluedmc.afdo),)
-KBUILD_CFLAGS += -fdebug-info-for-profiling -fprofile-sample-use=$(srctree)/bluedmc.afdo -ffunction-sections
-KBUILD_LDFLAGS += --lto-sample-profile=$(srctree)/bluedmc.afdo
+# BLUEDMC_AFDO=<file> builds with another profile (e.g. a freshly merged one,
+# see scripts/bluedmc/README.md), BLUEDMC_AFDO=none without one.
+BLUEDMC_AFDO ?= $(srctree)/bluedmc.afdo
+ifneq ($(BLUEDMC_AFDO),none)
+ifneq ($(wildcard $(BLUEDMC_AFDO)),)
+KBUILD_CFLAGS += -fdebug-info-for-profiling -fprofile-sample-use=$(BLUEDMC_AFDO) -ffunction-sections
+KBUILD_LDFLAGS += --lto-sample-profile=$(BLUEDMC_AFDO)
+endif
 endif

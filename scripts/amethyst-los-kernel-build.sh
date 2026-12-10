@@ -92,7 +92,12 @@ for stage in "${stages[@]}"; do
             kmake olddefconfig
         done
         ;;
-    kernel) kmake Image ;;
+    kernel)
+        kmake Image
+        # Keep vmlinux for AutoFDO recordings made on this kernel.
+        "$los/$kernel_src/scripts/bluedmc/afdo.sh" add-build "$kout" ||
+            echo "warning: kernel not stored for AutoFDO" >&2
+        ;;
     modules) kmake modules ;;
     ext | ext=* | ext@*)
         ext_list "$stage"
