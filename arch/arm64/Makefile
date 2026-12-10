@@ -245,6 +245,13 @@ endef
 BLUEDMC_AFDO ?= $(srctree)/bluedmc.afdo
 ifneq ($(BLUEDMC_AFDO),none)
 ifneq ($(wildcard $(BLUEDMC_AFDO)),)
+# Kbuild rebuilds an object only when its command line changes, and a new
+# profile under the same file name would not change it. Objects compiled with
+# different profiles then fail the full-LTO link ("linking module flags
+# 'ProfileSummary': IDs have conflicting values"). The profile's hash in the
+# flags makes every compile command change with the profile's contents.
+BLUEDMC_AFDO_ID := $(firstword $(shell sha1sum $(BLUEDMC_AFDO) 2>/dev/null))
+KBUILD_CFLAGS += -DBLUEDMC_AFDO_ID=$(BLUEDMC_AFDO_ID)
 KBUILD_CFLAGS += -fdebug-info-for-profiling -fprofile-sample-use=$(BLUEDMC_AFDO) -ffunction-sections
 KBUILD_LDFLAGS += --lto-sample-profile=$(BLUEDMC_AFDO)
 endif
