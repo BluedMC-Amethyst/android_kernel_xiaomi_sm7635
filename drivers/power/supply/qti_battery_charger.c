@@ -821,6 +821,10 @@ struct battery_chg_dev {
 	u32				thermal_fcc_ua;
 	u32				restrict_fcc_ua;
 	u32				last_fcc_ua;
+	/* constant_charge_current request (UINT_MAX: none) and its ceiling (0: none) */
+	struct mutex			fcc_lock;
+	u32				fcc_req_ua;
+	u32				fcc_max_ua;
 	u32				usb_icl_ua[NUM_USB_PORTS];
 	u32				thermal_fcc_step;
 	bool				restrict_chg_en;
@@ -2913,17 +2917,38 @@ static int battery_psy_set_charge_current(struct battery_chg_dev *bcdev,
 	return rc;
 }
 
-static int battery_psy_set_fcc(struct battery_chg_dev *bcdev, u32 prop_id, int val)
+/* Called with fcc_lock held */
+static int battery_psy_apply_fcc(struct battery_chg_dev *bcdev)
 {
-	struct psy_state *pst = &bcdev->psy_list[PSY_TYPE_BATTERY];
-	u32 temp;
+	u32 fcc_ua = bcdev->fcc_req_ua;
+
+	if (bcdev->fcc_max_ua)
+		fcc_ua = min(fcc_ua, bcdev->fcc_max_ua);
+
+	return write_property_id(bcdev, &bcdev->psy_list[PSY_TYPE_BATTERY],
+				BATT_CONSTANT_CURRENT, fcc_ua);
+}
+
+static int battery_psy_set_fcc(struct battery_chg_dev *bcdev, int val)
+{
 	int rc;
 
-	temp = val;
-	if (val < 0)
-		temp = UINT_MAX;
+	mutex_lock(&bcdev->fcc_lock);
+	bcdev->fcc_req_ua = val < 0 ? UINT_MAX : val;
+	rc = battery_psy_apply_fcc(bcdev);
+	mutex_unlock(&bcdev->fcc_lock);
 
-	rc = write_property_id(bcdev, pst, prop_id, temp);
+	return rc;
+}
+
+static int battery_psy_set_fcc_max(struct battery_chg_dev *bcdev, int val)
+{
+	int rc;
+
+	mutex_lock(&bcdev->fcc_lock);
+	bcdev->fcc_max_ua = val > 0 ? val : 0;
+	rc = battery_psy_apply_fcc(bcdev);
+	mutex_unlock(&bcdev->fcc_lock);
 
 	return rc;
 }
@@ -2958,6 +2983,12 @@ static int battery_psy_get_prop(struct power_supply *psy,
 
 	if (prop == POWER_SUPPLY_PROP_TIME_TO_FULL_NOW)
 		prop = POWER_SUPPLY_PROP_TIME_TO_FULL_AVG;
+
+	/* Kept in the kernel, the ADSP has no such property */
+	if (prop == POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT_MAX) {
+		pval->intval = bcdev->fcc_max_ua;
+		return 0;
+	}
 
 	prop_id = get_property_id(pst, prop);
 	if (prop_id < 0)
@@ -3011,7 +3042,10 @@ static int battery_psy_set_prop(struct power_supply *psy,
 {
 	struct battery_chg_dev *bcdev = power_supply_get_drvdata(psy);
 	struct psy_state *pst =&bcdev->psy_list[PSY_TYPE_BATTERY];
-	int prop_id, rc = 0;
+	int prop_id;
+
+	if (prop == POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT_MAX)
+		return battery_psy_set_fcc_max(bcdev, pval->intval);
 
 	prop_id = get_property_id(pst, prop);
 	if (prop_id < 0)
@@ -3021,8 +3055,7 @@ static int battery_psy_set_prop(struct power_supply *psy,
 	case POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT:
 		return battery_psy_set_charge_current(bcdev, pval->intval);
 	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT:
-		rc = battery_psy_set_fcc(bcdev, prop_id, pval->intval);
-		break;
+		return battery_psy_set_fcc(bcdev, pval->intval);
 	case POWER_SUPPLY_PROP_CHARGE_CONTROL_START_THRESHOLD:
 		return battery_psy_set_charge_start_threshold(bcdev,
 								pval->intval);
@@ -3032,8 +3065,6 @@ static int battery_psy_set_prop(struct power_supply *psy,
 	default:
 		return -EINVAL;
 	}
-
-	return 0;
 }
 
 static int battery_psy_prop_is_writeable(struct power_supply *psy,
@@ -3042,6 +3073,7 @@ static int battery_psy_prop_is_writeable(struct power_supply *psy,
 	switch (prop) {
 	case POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT:
 	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT:
+	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT_MAX:
 	case POWER_SUPPLY_PROP_CHARGE_CONTROL_START_THRESHOLD:
 	case POWER_SUPPLY_PROP_CHARGE_CONTROL_END_THRESHOLD:
 		return 1;
@@ -3066,6 +3098,7 @@ static enum power_supply_property battery_props[] = {
 	POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT,
 	POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT_MAX,
 	POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT,
+	POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT_MAX,
 	POWER_SUPPLY_PROP_CHARGE_CONTROL_START_THRESHOLD,
 	POWER_SUPPLY_PROP_CHARGE_CONTROL_END_THRESHOLD,
 	POWER_SUPPLY_PROP_TEMP,
@@ -3198,6 +3231,11 @@ static void battery_chg_subsys_up_work(struct work_struct *work)
 		if (rc < 0)
 			;
 	}
+
+	mutex_lock(&bcdev->fcc_lock);
+	if (bcdev->fcc_req_ua != UINT_MAX || bcdev->fcc_max_ua)
+		rc = battery_psy_apply_fcc(bcdev);
+	mutex_unlock(&bcdev->fcc_lock);
 
 	if (bcdev->usb_icl_ua[USB_1_PORT_ID]) {
 		pst = &bcdev->psy_list[PSY_TYPE_USB];
@@ -10670,6 +10708,8 @@ static int battery_chg_probe(struct platform_device *pdev)
 		return -ENOMEM;
 
 	mutex_init(&bcdev->rw_lock);
+	mutex_init(&bcdev->fcc_lock);
+	bcdev->fcc_req_ua = UINT_MAX;
 	init_rwsem(&bcdev->state_sem);
 	init_completion(&bcdev->ack);
 	init_completion(&bcdev->fw_buf_ack);
